@@ -1,0 +1,27 @@
+---
+import type { NoteGroup } from '../lib/catalog';
+import { withBase } from '../lib/config.mjs';
+
+interface Props {
+  groups: NoteGroup[];
+  currentRoute: string;
+}
+const { groups, currentRoute } = Astro.props;
+---
+<nav class="chapter-nav" aria-label="Study notes">
+  <a class="all-notes" href={withBase('/notes/')}>All notes</a>
+  {groups.map(group => (
+    <div class="chapter-group">
+      <p class="nav-label">{group.title}</p>
+      <ul>
+        {group.notes.map(note => (
+          <li>
+            <a href={withBase(note.route)} aria-current={note.route === currentRoute ? 'page' : undefined}>
+              {note.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+</nav>

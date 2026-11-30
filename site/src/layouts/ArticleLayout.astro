@@ -1,0 +1,102 @@
+---
+import type { NoteGroup, NoteRecord } from '../lib/catalog';
+import { readingMinutes } from '../lib/catalog';
+import { withBase } from '../lib/config.mjs';
+import BaseLayout from './BaseLayout.astro';
+import SidebarNav from '../components/SidebarNav.astro';
+import PageOutline from '../components/PageOutline.astro';
+import Icon from '../components/Icon.astro';
+
+interface Heading { depth: number; slug: string; text: string; }
+interface Props {
+  note: NoteRecord;
+  groups: NoteGroup[];
+  headings: Heading[];
+  previous?: NoteRecord;
+  next?: NoteRecord;
+}
+const { note, groups, headings, previous, next } = Astro.props;
+const hasOutline = headings.some(heading => heading.depth === 2);
+---
+<BaseLayout title={note.title} description={note.description} canonicalPath={withBase(note.route)} bodyClass="article-page">
+  <div class="mobile-course-nav">
+    <details>
+      <summary><Icon name="menu" size={18}/> Browse notes</summary>
+      <SidebarNav groups={groups} currentRoute={note.route}/>
+    </details>
+  </div>
+  <div class="article-shell">
+    <aside class="article-sidebar"><SidebarNav groups={groups} currentRoute={note.route}/></aside>
+    <article class="article-main">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href={withBase('/notes/')}>Notes</a>
+        <span aria-hidden="true">/</span>
+        <span>{note.folderTitle}</span>
+      </nav>
+      <div data-pagefind-body>
+        <header class="article-header">
+          <h1 data-pagefind-meta="title">{note.title}</h1>
+          <div class="article-meta" data-pagefind-ignore>
+            <span>{readingMinutes(note.wordCount)} min read</span>
+            <a href={note.sourceUrl}>Markdown source <Icon name="external" size={14}/></a>
+          </div>
+        </header>
+        {hasOutline && (
+          <div class="mobile-outline" data-pagefind-ignore>
+            <details>
+              <summary>On this page</summary>
+              <PageOutline headings={headings} mobile/>
+            </details>
+          </div>
+        )}
+        <div class="prose"><slot/></div>
+      </div>
+      {(previous || next) && (
+        <nav class="article-pagination" aria-label="Adjacent notes">
+          {previous && (
+            <a href={withBase(previous.route)}>
+              <Icon name="arrow-left"/><span><small>Previous note</small>{previous.title}</span>
+            </a>
+          )}
+          {next && (
+            <a class="pagination-next" href={withBase(next.route)}>
+              <span><small>Next note</small>{next.title}</span><Icon name="arrow-right"/>
+            </a>
+          )}
+        </nav>
+      )}
+      <a class="back-to-top" href="#main-content">Back to top</a>
+    </article>
+    <aside class="article-toc"><PageOutline headings={headings}/></aside>
+  </div>
+  <script>
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-outline-link]')];
+    const sections = [...document.querySelectorAll<HTMLHeadingElement>('.prose h2[id], .prose h3[id]')];
+    if (links.length && sections.length) {
+      let queued = false;
+      let activeId = '';
+      const update = () => {
+        queued = false;
+        const active = sections.findLast(section => section.getBoundingClientRect().top <= 145) ?? sections[0];
+        for (const link of links) {
+          const current = decodeURIComponent(link.hash.slice(1)) === active.id;
+          link.classList.toggle('is-active', current);
+          if (current) link.setAttribute('aria-current', 'location');
+          else link.removeAttribute('aria-current');
+          if (current && activeId !== active.id) {
+            const group = link.closest<HTMLDetailsElement>('.outline-group');
+            if (group) group.open = true;
+          }
+        }
+        activeId = active.id;
+      };
+      window.addEventListener('scroll', () => {
+        if (!queued) {
+          queued = true;
+          requestAnimationFrame(update);
+        }
+      }, { passive: true });
+      update();
+    }
+  </script>
+</BaseLayout>

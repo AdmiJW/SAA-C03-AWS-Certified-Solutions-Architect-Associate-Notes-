@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://admijw.github.io/SAA-C03-AWS-Certified-Solutions-Architect-Associate-Notes-/sitemap-index.xml

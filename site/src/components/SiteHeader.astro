@@ -1,0 +1,28 @@
+---
+import Brand from './Brand.astro';
+import Icon from './Icon.astro';
+import { REPOSITORY, withBase } from '../lib/config.mjs';
+
+const notesPath = withBase('/notes/');
+const isNotes = Astro.url.pathname.startsWith(notesPath);
+---
+<header class="site-header">
+  <div class="header-inner">
+    <Brand/>
+    <nav class="header-actions" aria-label="Main navigation">
+      <a class="header-notes" href={notesPath} aria-current={isNotes ? 'true' : undefined}>Notes</a>
+      <button class="search-trigger" type="button" data-search-open data-js-only aria-haspopup="dialog" aria-label="Search notes">
+        <Icon name="search" size={18}/>
+        <span>Search notes</span>
+        <kbd>Ctrl/⌘ K</kbd>
+      </button>
+      <button class="icon-button theme-toggle" type="button" data-js-only aria-label="Switch color theme">
+        <span class="light-icon"><Icon name="moon" size={19}/></span>
+        <span class="dark-icon"><Icon name="sun" size={20}/></span>
+      </button>
+      <a class="icon-button" href={REPOSITORY} aria-label="View repository on GitHub" title="View repository on GitHub">
+        <Icon name="github" size={19}/>
+      </a>
+    </nav>
+  </div>
+</header>

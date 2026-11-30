@@ -1,0 +1,35 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { getCatalogue } from '../../lib/catalog';
+import { withBase } from '../../lib/config.mjs';
+
+const { notes, groups } = await getCatalogue();
+---
+<BaseLayout title="Study notes" description="Browse the SAA-C03 notes by topic folder." canonicalPath={withBase('/notes/')}>
+  <section class="library wrap">
+    <header class="library-header">
+      <h1>Study notes</h1>
+      <p>{notes.length} {notes.length === 1 ? 'note' : 'notes'} available</p>
+    </header>
+    {groups.length ? groups.map(group => (
+      <section class="library-group">
+        <h2>{group.title}</h2>
+        <ul class="note-list">
+          {group.notes.map(note => (
+            <li>
+              <a class="note-card" href={withBase(note.route)}>
+                <span class="note-icon"><Icon name="book" size={20}/></span>
+                <span>
+                  <strong>{note.title}</strong>
+                  <span class="note-description">{note.description}</span>
+                </span>
+                <Icon name="arrow-right" size={19}/>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )) : <p>No study notes have been published yet.</p>}
+  </section>
+</BaseLayout>

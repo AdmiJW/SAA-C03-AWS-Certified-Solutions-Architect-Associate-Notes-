@@ -1,0 +1,106 @@
+---
+import { withBase, BASE_PATH } from '../lib/config.mjs';
+import Icon from './Icon.astro';
+
+const bundle = import.meta.env.PROD ? withBase('pagefind/pagefind-ui.js') : '';
+---
+<dialog class="search-dialog" data-search-dialog data-pagefind-ui={bundle} aria-labelledby="search-title">
+  <div class="search-panel">
+    <header class="search-panel-header">
+      <h2 id="search-title">Search notes</h2>
+      <button class="icon-button" type="button" data-search-close aria-label="Close search">
+        <Icon name="close"/>
+      </button>
+    </header>
+    <div id="search-ui" class="search-ui"><p role="status">Loading search…</p></div>
+    <footer class="search-help">
+      <span><kbd>↑</kbd> <kbd>↓</kbd> Results</span>
+      <span><kbd>Enter</kbd> Open</span>
+      <span><kbd>Esc</kbd> Close</span>
+    </footer>
+  </div>
+</dialog>
+{bundle && <link rel="stylesheet" href={withBase('pagefind/pagefind-ui.css')}/>}
+<script is:inline define:vars={{ base: BASE_PATH }}>
+  (() => {
+    const dialog = document.querySelector('[data-search-dialog]');
+    const mount = dialog.querySelector('#search-ui');
+    let initializing;
+    let previousFocus;
+
+    function loadBundle() {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = dialog.dataset.pagefindUi;
+        script.addEventListener('load', resolve, { once: true });
+        script.addEventListener('error', () => {
+          script.remove();
+          reject(new Error('Could not load Pagefind'));
+        }, { once: true });
+        document.head.append(script);
+      });
+    }
+
+    async function initialize() {
+      if (!window.PagefindUI) await loadBundle();
+      mount.replaceChildren();
+      new window.PagefindUI({
+        element: '#search-ui',
+        bundlePath: base + 'pagefind/',
+        baseUrl: base,
+        showImages: false,
+        showSubResults: true,
+        translations: { placeholder: 'Search services, concepts, and notes…' }
+      });
+    }
+
+    async function openSearch() {
+      if (dialog.open) return;
+      previousFocus = document.activeElement;
+      dialog.showModal();
+      document.documentElement.classList.add('dialog-open');
+
+      if (!dialog.dataset.pagefindUi) {
+        mount.textContent = 'Search is available in the production preview after running npm run build.';
+        return;
+      }
+      try {
+        initializing ??= initialize();
+        await initializing;
+        if (dialog.open) mount.querySelector('input')?.focus();
+      } catch {
+        initializing = undefined;
+        mount.textContent = 'Search could not load. Open search again to retry.';
+      }
+    }
+
+    for (const button of document.querySelectorAll('[data-search-open]')) {
+      button.addEventListener('click', openSearch);
+    }
+    dialog.querySelector('[data-search-close]').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', () => {
+      document.documentElement.classList.remove('dialog-open');
+      previousFocus?.focus();
+    });
+    mount.addEventListener('click', event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (event.target.closest('a[href]')) dialog.close();
+    });
+    dialog.addEventListener('keydown', event => {
+      if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+      const results = [...mount.querySelectorAll('.pagefind-ui__result-link, .pagefind-ui__result-nested-link')];
+      if (!results.length) return;
+      event.preventDefault();
+      const index = results.indexOf(document.activeElement);
+      const next = event.key === 'ArrowDown' ? (index + 1) % results.length : (index <= 0 ? results.length - 1 : index - 1);
+      results[next].focus();
+    });
+    document.addEventListener('keydown', event => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        openSearch();
+      }
+    });
+  })();
+</script>

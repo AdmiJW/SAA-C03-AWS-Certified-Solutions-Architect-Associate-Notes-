@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { getCatalogue } from '../lib/catalog';
+import { withBase } from '../lib/config.mjs';
+
+const { introduction } = await getCatalogue();
+const domains = [
+  {
+    icon: 'shield',
+    title: 'Secure architectures',
+    description: 'Control access, protect data, and secure workloads.'
+  },
+  {
+    icon: 'layers',
+    title: 'Resilient architectures',
+    description: 'Design for availability, fault tolerance, and recovery.'
+  },
+  {
+    icon: 'gauge',
+    title: 'High-performing architectures',
+    description: 'Choose compute, storage, and networking that scale.'
+  },
+  {
+    icon: 'sliders',
+    title: 'Cost-optimized architectures',
+    description: 'Match capacity and pricing to workload requirements.'
+  }
+] as const;
+---
+<BaseLayout canonicalPath={withBase('/')} bodyClass="home-page">
+  <section class="hero">
+    <div class="hero-inner wrap">
+      <div class="hero-copy">
+        <p class="hero-kicker">AWS Certified <span aria-hidden="true">/</span> SAA-C03</p>
+        <h1>Solutions Architect<span>Associate</span></h1>
+        <p class="hero-description">Study the AWS services, architecture patterns, and design trade-offs behind the SAA-C03 exam.</p>
+        <div class="hero-actions">
+          {introduction && (
+            <a class="primary-action" href={withBase(introduction.route)}>
+              <Icon name="book" size={18}/> Start studying
+            </a>
+          )}
+          <a class="secondary-action" href={withBase('/notes/')}>Browse notes</a>
+        </div>
+      </div>
+      <figure class="hero-art">
+        <img src={withBase('architecture-blueprint.webp')} width="1448" height="1086"
+          alt="Cloud blueprint with connected services in two network zones"
+          fetchpriority="high" decoding="async"/>
+      </figure>
+    </div>
+  </section>
+
+  <section class="exam-domains wrap" aria-labelledby="domain-heading">
+    <div class="section-heading">
+      <h2 id="domain-heading">Exam domains</h2>
+      <a class="guide-link" href="https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03.html">
+        Exam guide <Icon name="external" size={16}/>
+      </a>
+    </div>
+    <ul class="domain-grid">
+      {domains.map(domain => (
+        <li class="domain-card">
+          <span class="domain-icon"><Icon name={domain.icon} size={22}/></span>
+          <h3>{domain.title}</h3>
+          <p>{domain.description}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+</BaseLayout>

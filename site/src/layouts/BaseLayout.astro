@@ -1,0 +1,86 @@
+---
+import '@fontsource-variable/inter';
+import '../styles/global.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SearchDialog from '../components/SearchDialog.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { SITE_TITLE, SITE_ORIGIN, withBase } from '../lib/config.mjs';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  bodyClass?: string;
+}
+const {
+  title = SITE_TITLE,
+  description = 'Personal study notes for the AWS Certified Solutions Architect – Associate (SAA-C03) exam.',
+  canonicalPath = Astro.url.pathname,
+  bodyClass
+} = Astro.props;
+const pageTitle = title === SITE_TITLE ? title : title + ' · ' + SITE_TITLE;
+const canonical = new URL(canonicalPath, SITE_ORIGIN);
+---
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="generator" content={Astro.generator}/>
+    <meta name="theme-color" content="#101b2b" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)"/>
+    <meta name="description" content={description}/>
+    <meta property="og:title" content={pageTitle}/>
+    <meta property="og:description" content={description}/>
+    <meta property="og:url" content={canonical}/>
+    <meta property="og:type" content="website"/>
+    <link rel="canonical" href={canonical}/>
+    <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')}/>
+    <title>{pageTitle}</title>
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        root.classList.remove('no-js');
+        let saved;
+        try { saved = localStorage.getItem('saa-c03-theme'); } catch {}
+        root.dataset.theme = saved === 'light' || saved === 'dark'
+          ? saved
+          : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+  <body class={bodyClass}>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <SiteHeader/>
+    <main id="main-content" tabindex="-1"><slot/></main>
+    <SiteFooter/>
+    <SearchDialog/>
+    <script>
+      const root = document.documentElement;
+      const toggle = document.querySelector<HTMLButtonElement>('.theme-toggle');
+      const device = matchMedia('(prefers-color-scheme: dark)');
+      let manual = false;
+      try { manual = ['light', 'dark'].includes(localStorage.getItem('saa-c03-theme') ?? ''); } catch {}
+
+      function updateLabel() {
+        const label = root.dataset.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+        toggle?.setAttribute('aria-label', label);
+        toggle?.setAttribute('title', label);
+      }
+      updateLabel();
+
+      toggle?.addEventListener('click', () => {
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        manual = true;
+        try { localStorage.setItem('saa-c03-theme', next); } catch {}
+        updateLabel();
+      });
+      device.addEventListener('change', () => {
+        if (manual) return;
+        root.dataset.theme = device.matches ? 'dark' : 'light';
+        updateLabel();
+      });
+    </script>
+  </body>
+</html>

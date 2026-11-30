@@ -1,0 +1,19 @@
+---
+import { render } from 'astro:content';
+import { getCatalogue } from '../../lib/catalog';
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+
+export async function getStaticPaths() {
+  const { notes, groups } = await getCatalogue();
+  return notes.map((note, index) => ({
+    params: { slug: note.slug },
+    props: { note, groups, previous: notes[index - 1], next: notes[index + 1] }
+  }));
+}
+
+const { note, groups, previous, next } = Astro.props;
+const { Content, headings } = await render(note.entry);
+---
+<ArticleLayout note={note} groups={groups} headings={headings} previous={previous} next={next}>
+  <Content/>
+</ArticleLayout>

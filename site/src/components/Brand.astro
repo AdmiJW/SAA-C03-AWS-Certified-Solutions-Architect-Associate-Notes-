@@ -1,0 +1,8 @@
+---
+import Icon from './Icon.astro';
+import { withBase } from '../lib/config.mjs';
+---
+<a class="brand" href={withBase('/')}>
+  <span class="brand-mark"><Icon name="layers" size={23}/></span>
+  <span class="brand-name"><strong>SAA-C03</strong><small>Study notes</small></span>
+</a>
